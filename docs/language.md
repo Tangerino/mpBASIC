@@ -49,8 +49,11 @@ REM Whole-line comment
 LIMIT = 30 REM and one after a statement
 ```
 
-A line may start with a number, its **label**. Labels are where `GOTO` and
-`GOSUB` go; they do not have to be in order and most lines need none.
+A program runs in source order. Any line may start with an optional numeric
+**label** for `GOTO` or `GOSUB`. A label may stand on its own. Targets are
+matched by spelling, ignoring letter case. For example, `20` and `020` can
+name different destinations, while `0xAF` and `0Xaf` name the same one.
+Error messages count physical lines starting at one.
 
 ```basic
     GOSUB 100
@@ -297,7 +300,9 @@ ENDIF
 The conditions are tried in order and the statements of the first true one
 run; `ELSE` takes what is left. There may be any number of `ELSEIF` parts, or
 none, and `ELSE` is optional: a block has one at most, as its last part.
-`ELSEIF`, `ELSE` and `ENDIF` each start a line. Blocks nest.
+`ELSEIF`, `ELSE` and `ENDIF` each start a line and may follow a label.
+Blocks nest. Once a branch has been selected, a false single-line `IF` at
+the end of that branch still skips the remaining branches of the outer block.
 
 When a statement follows `THEN` on the same line, the `IF` is that line and
 nothing more, and there is no `ENDIF`:
