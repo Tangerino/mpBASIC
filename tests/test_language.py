@@ -260,6 +260,26 @@ def test_elseif():
     eq(error_of("IF 1 THEN\n" * 33 + 'PRINT "in"\n' + "ENDIF\n" * 33), ("Too many nested IF blocks", 33))
 
 
+def test_inline_if_before_outer_elseif():
+    for outer, inner, expected in ((0, 0, "B"), (0, 1, "B"), (1, 0, ""), (1, 1, "A")):
+        lines = [
+            "IF %d THEN" % outer,
+            'IF %d THEN PRINT "A"' % inner,
+            "ELSEIF 1 THEN",
+            'PRINT "B"',
+            "ENDIF",
+        ]
+        for label in ("", "020 "):
+            # Adding a jump target to the next arm must preserve fall-through.
+            program = lines[:]
+            program[2] = label + program[2]
+            eq(out_of("\n".join(program)), expected)
+    check_table([
+        ('IF 0 THEN\nELSEIF "x" THEN\nIF "" THEN PRINT "bad"\n'
+         'ELSEIF 1 / 0 THEN\nPRINT "bad"\nENDIF\nPRINT "."', "."),
+    ])
+
+
 def test_if_single_line():
     check_table([
         ('IF 1 THEN PRINT "a"\nPRINT "b"', "ab"),
@@ -443,6 +463,18 @@ def test_goto_gosub():
         ("10 X = 1\n10 X = 2", "Duplicate label (10)", 2),
         ("RETURN", "RETURN without GOSUB", 1),
         ("10 GOSUB 10", "Too many nested GOSUBs", 1),
+    ])
+
+
+def test_label_spelling_and_source_order():
+    check_table([
+        ('90 PRINT "A"\nPRINT "B"\n10 PRINT "C"', "ABC"),
+        ('GOTO 020\n20 PRINT "bad"\nEND\n020\nGOSUB 0XAf\nEND\n0xaF PRINT "ok"\nRETURN', "ok"),
+        ('GOSUB 20\nGOSUB 020\nEND\n020 PRINT "B"\nRETURN\n20 PRINT "A"\nRETURN', "AB"),
+    ])
+    check_errors([
+        ("20 REM target\nGOTO 020", "Undefined label (020)", 2),
+        ("0xAf REM target\n0Xaf REM duplicate", "Duplicate label (0Xaf)", 2),
     ])
 
 
